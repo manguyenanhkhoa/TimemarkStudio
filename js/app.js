@@ -12,9 +12,9 @@
     const COLOR_YELLOW = '#F2A516';
     const COLOR_WHITE = '#FFFFFF';
 
-    // Font giờ cố định theo yêu cầu: Barlow Condensed, weight 600, cỡ 71.
+    // Font giờ: Barlow Condensed, weight 600, cỡ 36px theo khung tham chiếu 375px.
     const TIME_FONT = { css: '"Barlow Condensed"', weight: 600 };
-    const TIME_FONT_SIZE = 46;
+    const TIME_FONT_SIZE = 36;
 
     // Ngày + địa chỉ trong Timemark là Roboto Condensed
     const FONT_TEXT = '"Roboto Condensed", "Arial Narrow", "Roboto", sans-serif';
@@ -149,7 +149,7 @@
         c.shadowOffsetX = 0;
         c.shadowOffsetY = 1 * s;
 
-        /* --- Giờ: Barlow Condensed 71, cố định --- */
+        /* --- Giờ: Barlow Condensed 36px theo khung tham chiếu --- */
         const tf = TIME_FONT;
         const timeFam = `${tf.css}, "Arial Narrow", sans-serif`;
         const timePx = TIME_FONT_SIZE * s;
