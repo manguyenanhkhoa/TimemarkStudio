@@ -14,7 +14,7 @@
 
     // Font giờ: Barlow Condensed, weight 600, cỡ 36px theo khung tham chiếu 375px.
     const TIME_FONT = { css: '"Barlow Condensed"', weight: 600 };
-    const TIME_FONT_SIZE = 36;
+    const TIME_FONT_SIZE = 40;
 
     // Ngày + địa chỉ trong Timemark là Roboto Condensed
     const FONT_TEXT = '"Roboto Condensed", "Arial Narrow", "Roboto", sans-serif';
