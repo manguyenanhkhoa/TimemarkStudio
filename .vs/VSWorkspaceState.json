@@ -1,0 +1,17 @@
+{
+  "ExpandedNodes": [
+    "",
+    "\\SmartParking",
+    "\\SmartParkingDeploy\\src",
+    "\\SmartParkingDeploy\\src\\SmartParking.Web",
+    "\\SmartParkingDeploy\\src\\SmartParking.Web\\Pages",
+    "\\SmartParkingDeploy\\src\\SmartParking.Web\\Pages\\Support",
+    "\\SmartParking\\src",
+    "\\SmartParking\\src\\SmartParking.Web",
+    "\\SmartParking\\src\\SmartParking.Web\\Pages",
+    "\\SmartParking\\src\\SmartParking.Web\\Pages\\Shared",
+    "\\SmartParking\\src\\SmartParking.Web\\Pages\\Staff"
+  ],
+  "SelectedNode": "\\SmartParking\\src\\SmartParking.Web\\Pages\\Staff\\ManageParking.cshtml",
+  "PreviewInSolutionExplorer": false
+}
