@@ -273,7 +273,7 @@
 
     async function loadFonts() {
         const jobs = [
-            document.fonts.load('600 46px "Barlow Condensed"', '0123456789:'),
+            document.fonts.load('600 36px "Barlow Condensed"', '0123456789:'),
             document.fonts.load('400 20px "Roboto Condensed"', VN_SAMPLE),
             document.fonts.load('500 20px Roboto', VN_SAMPLE),
             document.fonts.load('700 20px Roboto', VN_SAMPLE)
