@@ -14,7 +14,7 @@
 
     // Font giờ: Barlow Condensed, weight 600, cỡ 36px theo khung tham chiếu 375px.
     const TIME_FONT = { css: '"Barlow Condensed"', weight: 600 };
-    const TIME_FONT_SIZE = ;
+    const TIME_FONT_SIZE = 36;
 
     // Ngày + địa chỉ trong Timemark là Roboto Condensed
     const FONT_TEXT = '"Roboto Condensed", "Arial Narrow", "Roboto", sans-serif';
@@ -222,6 +222,107 @@
     let videoUrl = null;
     let resultUrl = null;
     let busy = false;
+    let pendingRestore = null;
+
+    // Lưu thiết lập và video trong IndexedDB trên chính thiết bị, không upload.
+    const SETTINGS_KEY = 'timemark-studio-settings-v2';
+    const DB_NAME = 'timemark-studio-local';
+    const DB_STORE = 'assets';
+
+    function openLocalDB() {
+        return new Promise((resolve, reject) => {
+            if (!('indexedDB' in window)) return reject(new Error('IndexedDB không khả dụng'));
+            const request = indexedDB.open(DB_NAME, 1);
+            request.onupgradeneeded = () => {
+                if (!request.result.objectStoreNames.contains(DB_STORE)) request.result.createObjectStore(DB_STORE);
+            };
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error || new Error('Không mở được bộ nhớ cục bộ'));
+        });
+    }
+
+    async function saveVideoLocally(f) {
+        try {
+            const db = await openLocalDB();
+            await new Promise((resolve, reject) => {
+                const tx = db.transaction(DB_STORE, 'readwrite');
+                tx.objectStore(DB_STORE).put({ blob: f, name: f.name, type: f.type, lastModified: f.lastModified }, 'lastVideo');
+                tx.oncomplete = resolve;
+                tx.onerror = () => reject(tx.error);
+                tx.onabort = () => reject(tx.error || new Error('Không lưu được video'));
+            });
+            db.close();
+            setStatus('Video và thiết lập đã được lưu cục bộ trên thiết bị.');
+        } catch (err) {
+            console.warn('Không thể lưu video cục bộ:', err);
+            setStatus('Video đang dùng được trong phiên này, nhưng trình duyệt không đủ quyền/dung lượng để lưu qua lần tải lại.', true);
+        }
+    }
+
+    async function restoreVideoLocally() {
+        try {
+            const db = await openLocalDB();
+            const record = await new Promise((resolve, reject) => {
+                const tx = db.transaction(DB_STORE, 'readonly');
+                const req = tx.objectStore(DB_STORE).get('lastVideo');
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => reject(req.error);
+            });
+            db.close();
+            if (!record || !record.blob) return;
+            const restored = new File([record.blob], record.name || 'video-restored', {
+                type: record.type || record.blob.type || 'video/mp4',
+                lastModified: record.lastModified || Date.now()
+            });
+            pendingRestore = loadSettings();
+            pickFile(restored, false);
+            applySettings(pendingRestore);
+            setStatus('Đã khôi phục video và thiết lập đã lưu trên thiết bị.');
+        } catch (err) {
+            console.warn('Không thể khôi phục video:', err);
+            setStatus('Không thể khôi phục video đã lưu. Hãy chọn lại video đầu vào.', true);
+        }
+    }
+
+    function collectSettings() {
+        return {
+            address: el.addr.value, datetime: el.dt.value,
+            timeW: el.timeW.value, groupDx: el.groupDx.value,
+            cropZoom: el.cropZoom.value, cropX: el.cropX.value, cropY: el.cropY.value,
+            ratio: document.querySelector('input[name="ratio"]:checked')?.value || '9:16',
+            fit: document.querySelector('input[name="fit"]:checked')?.value || 'cover',
+            width: document.querySelector('input[name="width"]:checked')?.value || '1080',
+            muteOutput: el.muteOutput.checked
+        };
+    }
+
+    function saveSettings() {
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(collectSettings())); } catch (err) { console.warn('Không lưu được thiết lập:', err); }
+    }
+
+    function loadSettings() {
+        try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'); } catch { return null; }
+    }
+
+    function applySettings(data) {
+        if (!data) return;
+        if (typeof data.address === 'string') el.addr.value = data.address;
+        if (data.datetime) el.dt.value = data.datetime;
+        for (const [key, control] of Object.entries({ timeW: el.timeW, groupDx: el.groupDx, cropZoom: el.cropZoom, cropX: el.cropX, cropY: el.cropY })) {
+            if (data[key] != null) control.value = data[key];
+        }
+        for (const name of ['ratio', 'fit', 'width']) {
+            if (data[name]) {
+                const option = document.querySelector(`input[name="${name}"][value="${data[name]}"]`);
+                if (option) option.checked = true;
+            }
+        }
+        if (typeof data.muteOutput === 'boolean') el.muteOutput.checked = data.muteOutput;
+        clampDateToNow();
+        syncCropLabels();
+        if (typeof syncAdj === 'function') syncAdj();
+        render();
+    }
 
     const radio = name => document.querySelector(`input[name="${name}"]:checked`).value;
 
@@ -273,7 +374,7 @@
 
     async function loadFonts() {
         const jobs = [
-            document.fonts.load('600 50px "Barlow Condensed"', '0123456789:'),
+            document.fonts.load('600 36px "Barlow Condensed"', '0123456789:'),
             document.fonts.load('400 20px "Roboto Condensed"', VN_SAMPLE),
             document.fonts.load('500 20px Roboto', VN_SAMPLE),
             document.fonts.load('700 20px Roboto', VN_SAMPLE)
@@ -320,12 +421,13 @@
     }
 
     /* ---------- Chọn video ---------- */
-    function pickFile(f) {
+    function pickFile(f, autoPlay = true) {
         if (!f || !f.type.startsWith('video/')) {
             setStatus('Vui lòng chọn một file video.', true);
             return;
         }
         file = f;
+        saveVideoLocally(f);
         if (videoUrl) URL.revokeObjectURL(videoUrl);
         videoUrl = URL.createObjectURL(f);
         el.vid.onloadedmetadata = () => {
@@ -334,6 +436,12 @@
             el.trimEnd.max = String(duration);
             el.trimStart.value = '0';
             el.trimEnd.value = String(duration);
+            if (pendingRestore && pendingRestore.trimStart != null) {
+                el.trimStart.value = String(clamp(+pendingRestore.trimStart || 0, 0, duration));
+                el.trimEnd.value = String(clamp(+pendingRestore.trimEnd || duration, 0, duration));
+                if (+el.trimEnd.value <= +el.trimStart.value) el.trimEnd.value = String(duration);
+                pendingRestore = null;
+            }
             syncTrimLabels();
         };
         el.vid.src = videoUrl;
@@ -349,7 +457,8 @@
         setStatus('Kiểm tra xem trước rồi bấm một nút xuất video.');
         el.result.hidden = true;
         render();
-        el.vid.play().catch(() => { });
+        if (autoPlay) el.vid.play().catch(() => { });
+        saveSettings();
     }
 
     el.file.addEventListener('change', () => pickFile(el.file.files[0]));
@@ -593,8 +702,18 @@
         if (target === 'timemark') render();
     }));
 
+    /* ---------- Tự lưu thiết lập khi người dùng chỉnh ---------- */
+    [el.addr, el.dt, el.timeW, el.groupDx, el.cropZoom, el.cropX, el.cropY, el.muteOutput,
+        ...document.querySelectorAll('input[name="ratio"], input[name="fit"], input[name="width"]')]
+        .forEach(control => {
+            control.addEventListener('input', saveSettings);
+            control.addEventListener('change', saveSettings);
+        });
+
     /* ---------- Khởi tạo ---------- */
     el.dt.value = toLocalInputValue(new Date());
+    const savedSettingsAtStart = loadSettings();
+    if (savedSettingsAtStart) applySettings(savedSettingsAtStart);
     clampDateToNow();
     syncTrimLabels();
     syncCropLabels();
@@ -616,6 +735,7 @@
     refreshButtons();
     render();
     loadFonts();
+    restoreVideoLocally();
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
     }
