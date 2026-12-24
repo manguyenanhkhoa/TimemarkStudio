@@ -14,7 +14,7 @@
 
     // Font giờ cố định theo yêu cầu: Barlow Condensed, weight 600, cỡ 71.
     const TIME_FONT = { css: '"Barlow Condensed"', weight: 600 };
-    const TIME_FONT_SIZE = 71;
+    const TIME_FONT_SIZE = 46;
 
     // Ngày + địa chỉ trong Timemark là Roboto Condensed
     const FONT_TEXT = '"Roboto Condensed", "Arial Narrow", "Roboto", sans-serif';
@@ -273,7 +273,7 @@
 
     async function loadFonts() {
         const jobs = [
-            document.fonts.load('600 71px "Barlow Condensed"', '0123456789:'),
+            document.fonts.load('600 46px "Barlow Condensed"', '0123456789:'),
             document.fonts.load('400 20px "Roboto Condensed"', VN_SAMPLE),
             document.fonts.load('500 20px Roboto', VN_SAMPLE),
             document.fonts.load('700 20px Roboto', VN_SAMPLE)
