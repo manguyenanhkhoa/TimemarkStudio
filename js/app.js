@@ -150,29 +150,109 @@
         c.shadowOffsetY = 1 * s;
 
         /* --- Giờ: Barlow Condensed 36px theo khung tham chiếu --- */
+        // const tf = TIME_FONT;
+        // const timeFam = `${tf.css}, "Arial Narrow", sans-serif`;
+        // const timePx = TIME_FONT_SIZE * s;
+        // c.font = `${tf.weight} ${timePx}px ${timeFam}`;
+        // const refW = c.measureText('00:00').width || 1;
+        // const hx = clamp((data.timeW * s) / refW, 0.4, 1.6);
+        // c.save();
+        // c.translate(L.left * s, y(L.timeBase));
+        // c.scale(hx, 1);
+        // c.fillStyle = COLOR_WHITE;
+        // c.fillText(data.time, 0, 0);
+        // c.restore();
+
+
+        /* --- Thanh vàng --- */
+        // c.fillStyle = COLOR_YELLOW;
+        // c.fillRect((L.barX + data.groupDx) * s, y(L.barTop), L.barW * s, (L.barTop - L.barBottom) * s);
+
+        // /* --- Ngày + thứ (cỡ chữ tự khớp bề rộng mẫu) --- */
+        // const datePx = fitFontSize(c, REF_DATE_TEXT, '400', FONT_TEXT, REF_DATE_W * s, 12 * s);
+        // c.fillStyle = COLOR_WHITE;
+        // c.font = `400 ${datePx}px ${FONT_TEXT}`;
+        // c.fillText(data.date, (L.dateX + data.groupDx) * s, y(L.dateBase1));
+        // c.fillText(data.weekday, (L.dateX + data.groupDx) * s, y(L.dateBase2));
+        /* --- Ngày + thứ --- */
+        const datePx = fitFontSize(
+            c, REF_DATE_TEXT, '400', FONT_TEXT,
+            REF_DATE_W * s, 12 * s
+        );
+
+        c.font = `400 ${datePx}px ${FONT_TEXT}`;
+
+        const dateMetrics = c.measureText(data.date);
+        const weekdayMetrics = c.measureText(data.weekday);
+
+        const dateBaseline = y(L.dateBase1);
+        const weekdayBaseline = y(L.dateBase2);
+
+        const top = dateBaseline -
+            (dateMetrics.actualBoundingBoxAscent || datePx * 0.8);
+
+        const bottom = weekdayBaseline +
+            (weekdayMetrics.actualBoundingBoxDescent || datePx * 0.2);
+
+        const targetHeight = bottom - top;
+
+        /* --- Giờ: tự động vừa đúng chiều cao cụm ngày + thứ --- */
         const tf = TIME_FONT;
         const timeFam = `${tf.css}, "Arial Narrow", sans-serif`;
-        const timePx = TIME_FONT_SIZE * s;
+
+        c.font = `${tf.weight} 100px ${timeFam}`;
+
+        const metrics = c.measureText(data.time);
+
+        const rawHeight =
+            (metrics.actualBoundingBoxAscent || 80) +
+            (metrics.actualBoundingBoxDescent || 20);
+
+        const timePx = 100 * targetHeight / rawHeight;
+
         c.font = `${tf.weight} ${timePx}px ${timeFam}`;
+
+        const timeMetrics = c.measureText(data.time);
+
+        const timeAscent =
+            timeMetrics.actualBoundingBoxAscent || timePx * 0.8;
+
+        const timeBaseline = top + timeAscent;
+
         const refW = c.measureText('00:00').width || 1;
         const hx = clamp((data.timeW * s) / refW, 0.4, 1.6);
+
         c.save();
-        c.translate(L.left * s, y(L.timeBase));
+        c.translate(L.left * s, timeBaseline);
         c.scale(hx, 1);
         c.fillStyle = COLOR_WHITE;
         c.fillText(data.time, 0, 0);
         c.restore();
 
-        /* --- Thanh vàng --- */
+        /* --- Thanh vàng: cao bằng cụm giờ --- */
         c.fillStyle = COLOR_YELLOW;
-        c.fillRect((L.barX + data.groupDx) * s, y(L.barTop), L.barW * s, (L.barTop - L.barBottom) * s);
+        c.fillRect(
+            (L.barX + data.groupDx) * s,
+            top,
+            L.barW * s,
+            targetHeight
+        );
 
-        /* --- Ngày + thứ (cỡ chữ tự khớp bề rộng mẫu) --- */
-        const datePx = fitFontSize(c, REF_DATE_TEXT, '400', FONT_TEXT, REF_DATE_W * s, 12 * s);
+        /* --- Vẽ ngày tháng và thứ --- */
         c.fillStyle = COLOR_WHITE;
         c.font = `400 ${datePx}px ${FONT_TEXT}`;
-        c.fillText(data.date, (L.dateX + data.groupDx) * s, y(L.dateBase1));
-        c.fillText(data.weekday, (L.dateX + data.groupDx) * s, y(L.dateBase2));
+
+        c.fillText(
+            data.date,
+            (L.dateX + data.groupDx) * s,
+            dateBaseline
+        );
+
+        c.fillText(
+            data.weekday,
+            (L.dateX + data.groupDx) * s,
+            weekdayBaseline
+        );
 
         /* --- Địa chỉ --- */
         const addrBasePx = fitFontSize(c, REF_ADDR_TEXT, '400', FONT_TEXT, REF_ADDR_W * s, 12 * s);
